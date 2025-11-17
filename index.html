@@ -1,39 +1,32 @@
 <!DOCTYPE html>
 <html>
-<head>
-  <title>Phone GPS → ESP32</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body style="font-family: Arial; padding:20px;">
-
-<h2>📡 Sending GPS to ESP32...</h2>
-<p id="status">Waiting for GPS...</p>
-
+<body>
+<h2>Send GPS + Heading to ESP32</h2>
 <script>
-const ESP32_IP = "http://192.168.0.103/gps";  // CHANGE THIS
+const ESP32_IP = "http://192.168.0.103/gps"; // Your ESP32 IP
 
-function sendGPS() {
-    if (!navigator.geolocation) {
-        document.getElementById("status").innerHTML = "GPS Not Supported!";
-        return;
+function sendData() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+            let lat = position.coords.latitude;
+            let lon = position.coords.longitude;
+
+            // Use DeviceOrientationEvent for heading (alpha)
+            window.addEventListener("deviceorientationabsolute", function(event) {
+                let heading = event.alpha || 0; // alpha = 0-360
+                // Send lat, lon, heading to ESP32
+                fetch(`${ESP32_IP}?lat=${lat}&lon=${lon}&heading=${heading}`)
+                    .then(r => console.log("Sent:", lat, lon, heading))
+                    .catch(e => console.log("Error sending:", e));
+            }, {once: true});
+        });
+    } else {
+        console.log("GPS not supported");
     }
-
-    navigator.geolocation.getCurrentPosition(pos => {
-        let lat = pos.coords.latitude;
-        let lon = pos.coords.longitude;
-
-        document.getElementById("status").innerHTML =
-            "Latitude: " + lat + "<br>Longitude: " + lon;
-
-        fetch(`${ESP32_IP}?lat=${lat}&lon=${lon}`)
-            .then(() => console.log("Sent to ESP32"))
-            .catch(() => console.log("Send Error"));
-    });
 }
 
-// send GPS every 2 sec
-setInterval(sendGPS, 2000);
+setInterval(sendData, 1000); // send every 1 second
 </script>
-
 </body>
 </html>
+
