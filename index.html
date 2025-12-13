@@ -2,31 +2,53 @@
 <html>
 <body>
 <h2>Send GPS + Heading to ESP32</h2>
+
+<button onclick="startSensors()">Start</button>
+
 <script>
-const ESP32_IP = "http://<YOUR_IP_ADDRESS>/gps"; // Your ESP32 IP
+const ESP32_IP = "http://YOUR_ESP32_IP/gps";
 
-function sendData() {
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(position => {
-            let lat = position.coords.latitude;
-            let lon = position.coords.longitude;
+let heading = 0;
 
-            // Use DeviceOrientationEvent for heading (alpha)
-            window.addEventListener("deviceorientationabsolute", function(event) {
-                let heading = event.alpha || 0; // alpha = 0-360
-                // Send lat, lon, heading to ESP32
-                fetch(`${ESP32_IP}?lat=${lat}&lon=${lon}&heading=${heading}`)
-                    .then(r => console.log("Sent:", lat, lon, heading))
-                    .catch(e => console.log("Error sending:", e));
-            }, {once: true});
-        });
-    } else {
-        console.log("GPS not supported");
-    }
+function startSensors() {
+
+  // Request permission (iOS)
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission()
+      .then(response => {
+        if (response === 'granted') {
+          initOrientation();
+        }
+      })
+      .catch(console.error);
+  } else {
+    initOrientation();
+  }
+
+  // Read GPS every 1 second
+  setInterval(sendGPS, 1000);
 }
 
-setInterval(sendData, 1000); // send every 1 second
+function initOrientation() {
+  window.addEventListener("deviceorientation", (event) => {
+    if (event.alpha !== null) {
+      heading = event.alpha;
+    }
+  });
+}
+
+function sendGPS() {
+  navigator.geolocation.getCurrentPosition(pos => {
+
+    let lat = pos.coords.latitude;
+    let lon = pos.coords.longitude;
+
+    fetch(`${ESP32_IP}?lat=${lat}&lon=${lon}&heading=${heading}`)
+      .then(() => console.log("Sent:", lat, lon, heading))
+      .catch(console.error);
+
+  }, console.error, { enableHighAccuracy: true });
+}
 </script>
 </body>
 </html>
-
