@@ -16,7 +16,7 @@ FEATURES
 
 -   Uses smartphone GPS (Latitude & Longitude)
 -   Uses smartphone compass (Heading / Direction)
--   Real-time communication (1 second update)
+-   Real-time communication (0.5 second update)
 -   ESP32 WebServer based
 -   No cloud, no API keys
 -   Works on Android and iPhone
