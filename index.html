@@ -1,23 +1,36 @@
 <!DOCTYPE html>
 <html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPS + Heading Sender</title>
+</head>
+
 <body>
 <h2>Send GPS + Heading to ESP32</h2>
-
-<button onclick="startSensors()">Start</button>
+<button onclick="start()">Start Sending</button>
 
 <script>
+/* 🔹 CHANGE THIS TO YOUR ESP32 IP 🔹 */
 const ESP32_IP = "http://YOUR_ESP32_IP/gps";
 
 let heading = 0;
+let latitude = 0;
+let longitude = 0;
+let started = false;
 
-function startSensors() {
+/* 🔹 Start system */
+function start() {
+  if (started) return;
+  started = true;
 
-  // Request permission (iOS)
-  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+  // Request permission for iOS
+  if (typeof DeviceOrientationEvent.requestPermission === "function") {
     DeviceOrientationEvent.requestPermission()
-      .then(response => {
-        if (response === 'granted') {
+      .then(permission => {
+        if (permission === "granted") {
           initOrientation();
+        } else {
+          alert("Motion permission denied");
         }
       })
       .catch(console.error);
@@ -25,29 +38,47 @@ function startSensors() {
     initOrientation();
   }
 
-  // Read GPS every 1 second
-  setInterval(sendGPS, 1000);
+  startGPS();
+
+  // 🔥 Send every 500 ms
+  setInterval(sendData, 500);
 }
 
+/* 🔹 Read compass heading continuously */
 function initOrientation() {
-  window.addEventListener("deviceorientation", (event) => {
+  window.addEventListener("deviceorientation", event => {
     if (event.alpha !== null) {
-      heading = event.alpha;
+      heading = event.alpha; // 0–360°
     }
   });
 }
 
-function sendGPS() {
-  navigator.geolocation.getCurrentPosition(pos => {
+/* 🔹 Read GPS continuously */
+function startGPS() {
+  if (!navigator.geolocation) {
+    alert("GPS not supported");
+    return;
+  }
 
-    let lat = pos.coords.latitude;
-    let lon = pos.coords.longitude;
+  navigator.geolocation.watchPosition(
+    position => {
+      latitude = position.coords.latitude;
+      longitude = position.coords.longitude;
+    },
+    error => console.log("GPS error:", error),
+    {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 1000
+    }
+  );
+}
 
-    fetch(`${ESP32_IP}?lat=${lat}&lon=${lon}&heading=${heading}`)
-      .then(() => console.log("Sent:", lat, lon, heading))
-      .catch(console.error);
-
-  }, console.error, { enableHighAccuracy: true });
+/* 🔹 Send data to ESP32 */
+function sendData() {
+  fetch(`${ESP32_IP}?lat=${latitude}&lon=${longitude}&heading=${heading}`)
+    .then(() => console.log("Sent:", latitude, longitude, heading))
+    .catch(err => console.log("Send error:", err));
 }
 </script>
 </body>
