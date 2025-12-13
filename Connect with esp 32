@@ -1,0 +1,63 @@
+#include <WiFi.h>
+#include <WebServer.h>
+
+/* 🔹 WiFi Credentials 🔹 */
+const char* ssid = "YOUR_WIFI_NAME";
+const char* password = "YOUR_WIFI_PASSWORD";
+
+/* 🔹 Web Server on port 80 🔹 */
+WebServer server(80);
+
+/* 🔹 Variables to store data 🔹 */
+float latitude = 0.0;
+float longitude = 0.0;
+float heading = 0.0;
+
+/* 🔹 GPS Handler 🔹 */
+void handleGPS() {
+
+  if (server.hasArg("lat") && server.hasArg("lon") && server.hasArg("heading")) {
+
+    latitude = server.arg("lat").toFloat();
+    longitude = server.arg("lon").toFloat();
+    heading = server.arg("heading").toFloat();
+
+    Serial.println("📡 GPS DATA RECEIVED");
+    Serial.print("Latitude  : "); Serial.println(latitude, 6);
+    Serial.print("Longitude : "); Serial.println(longitude, 6);
+    Serial.print("Heading   : "); Serial.println(heading);
+    Serial.println("------------------------");
+
+    server.send(200, "text/plain", "GPS Data Received");
+  } 
+  else {
+    server.send(400, "text/plain", "Missing Parameters");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  /* 🔹 Connect to WiFi 🔹 */
+  WiFi.begin(ssid, password);
+  Serial.print("Connecting to WiFi");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\n✅ WiFi Connected!");
+  Serial.print("🌐 ESP32 IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  /* 🔹 URL: /gps 🔹 */
+  server.on("/gps", handleGPS);
+
+  server.begin();
+  Serial.println("🚀 Web Server Started");
+}
+
+void loop() {
+  server.handleClient();
+}
